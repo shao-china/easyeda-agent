@@ -42,8 +42,10 @@ class Phase0SmokeTests(unittest.TestCase):
             (sch_dir / "Sheet1.esch2").write_text(
                 '\n'.join(
                     [
-                        '{"type":"COMPONENT","id":"c1","ticket":1}||{"designator":"U1","value":"STM32F103C8T6"}|',
-                        '{"type":"NET_LABEL","id":"n1","ticket":2}||{"net":"3V3"}|',
+                        '{"type":"COMPONENT","id":"c1","ticket":1}||{"partId":"STM32.1","x":100,"y":200,"attrs":{}}|',
+                        '{"type":"ATTR","id":"a1","ticket":2}||{"parentId":"c1","key":"Designator","value":"U1"}|',
+                        '{"type":"ATTR","id":"a2","ticket":3}||{"parentId":"c1","key":"Value","value":"STM32F103C8T6"}|',
+                        '{"type":"ATTR","id":"a3","ticket":4}||{"parentId":"n1","key":"Net","value":"3V3"}|',
                     ]
                 )
                 + "\n",

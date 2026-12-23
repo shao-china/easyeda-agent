@@ -101,27 +101,57 @@ def inspect_eprj3_project(project_path: str | Path) -> Eprj3Summary:
             summary.record_counts[rel] = len(records)
 
             net_set = set(summary.nets)
+            placed_components: dict[str, dict[str, Any]] = {}
+            attrs_by_parent: dict[str, dict[str, Any]] = {}
+
             for rec in records:
                 meta = rec["meta"]
                 payload = rec["payload"]
                 rec_type = str(meta.get("type", "")).upper()
+                rec_id = str(meta.get("id", ""))
 
-                if "COMPONENT" in rec_type or "PART" in rec_type:
-                    summary.components.append(
-                        {
-                            "id": meta.get("id"),
-                            "type": meta.get("type"),
-                            "designator": payload.get("designator")
-                            or payload.get("Designator")
-                            or payload.get("name"),
-                            "value": payload.get("value") or payload.get("Value"),
-                            "device": payload.get("device") or payload.get("Device"),
-                        }
-                    )
+                if rec_type == "COMPONENT":
+                    placed_components[rec_id] = {
+                        "id": rec_id,
+                        "part_id": payload.get("partId"),
+                        "x": payload.get("x"),
+                        "y": payload.get("y"),
+                        "rotation": payload.get("rotation", 0),
+                        "attrs": dict(payload.get("attrs") or {}),
+                    }
+                elif rec_type == "ATTR":
+                    parent_id = payload.get("parentId") or payload.get("partId") or ""
+                    key = payload.get("key")
+                    val = payload.get("value")
+                    if parent_id and key:
+                        attrs_by_parent.setdefault(str(parent_id), {})[str(key)] = val
+                    if str(key).lower() in ("net", "netname") and isinstance(val, str) and val.strip():
+                        net_set.add(val.strip())
+                elif rec_type in ("NETLABEL", "PORT"):
+                    net_name = payload.get("net") or payload.get("name") or payload.get("text")
+                    if isinstance(net_name, str) and net_name.strip():
+                        net_set.add(net_name.strip())
 
-                net_name = payload.get("net") or payload.get("Net") or payload.get("netName")
-                if isinstance(net_name, str) and net_name.strip():
-                    net_set.add(net_name.strip())
+            for comp_id, comp in placed_components.items():
+                part_id = str(comp.get("part_id") or "")
+                merged_attrs = {}
+                if part_id in attrs_by_parent:
+                    merged_attrs.update(attrs_by_parent[part_id])
+                if comp_id in attrs_by_parent:
+                    merged_attrs.update(attrs_by_parent[comp_id])
+                merged_attrs.update(comp.get("attrs") or {})
+
+                summary.components.append(
+                    {
+                        "id": comp_id,
+                        "part_id": part_id or None,
+                        "designator": merged_attrs.get("Designator") or merged_attrs.get("designator"),
+                        "value": merged_attrs.get("Value") or merged_attrs.get("value") or merged_attrs.get("Name"),
+                        "footprint": merged_attrs.get("Footprint") or merged_attrs.get("footprint"),
+                        "x": comp["x"],
+                        "y": comp["y"],
+                    }
+                )
             summary.nets = sorted(net_set)
 
     pcb_dir = root / "pcb"

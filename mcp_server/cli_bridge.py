@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_WINDOWS_PATHS = [
+    r"D:\english-file\lceda-pro\lceda-pro.exe",
+    r"C:\Program Files\lceda-pro\lceda-pro.exe",
     r"C:\Program Files\easyeda-pro\easyeda-pro.exe",
     r"C:\Program Files (x86)\easyeda-pro\easyeda-pro.exe",
     r"D:\Program Files\easyeda-pro\easyeda-pro.exe",
@@ -17,12 +19,13 @@ DEFAULT_WINDOWS_PATHS = [
 
 
 def find_easyeda_cli() -> str | None:
-    """Locate easyeda-pro executable from env var, PATH, or common install paths."""
-    env_path = os.environ.get("EASYEDA_PRO_PATH")
-    if env_path and Path(env_path).is_file():
-        return env_path
+    """Locate lceda-pro / easyeda-pro executable from env var, PATH, or common install paths."""
+    for env_key in ("EASYEDA_PRO_PATH", "LCEDA_PRO_PATH"):
+        env_path = os.environ.get(env_key)
+        if env_path and Path(env_path).is_file():
+            return env_path
 
-    for name in ("easyeda-pro", "easyeda-pro.exe", "easyeda-client-cli"):
+    for name in ("lceda-pro", "lceda-pro.exe", "easyeda-pro", "easyeda-pro.exe", "easyeda-client-cli"):
         found = shutil.which(name)
         if found:
             return found

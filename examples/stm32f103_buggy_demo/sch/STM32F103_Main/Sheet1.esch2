@@ -1,0 +1,12 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH_PAGE","editVersion":"4.1.128"}|
+{"type":"META","ticket":2,"id":"META"}||{"title":"STM32F103_Main"}|
+{"type":"COMPONENT","ticket":3,"id":"c_u1"}||{"partId":"STM32F103C8T6.1","x":500,"y":500,"rotation":0,"attrs":{}}|
+{"type":"ATTR","ticket":4,"id":"a_u1_des"}||{"parentId":"c_u1","key":"Designator","value":"U1"}|
+{"type":"ATTR","ticket":5,"id":"a_u1_val"}||{"parentId":"c_u1","key":"Value","value":"STM32F103C8T6"}|
+{"type":"COMPONENT","ticket":6,"id":"c_c1"}||{"partId":"C0603_100nF.1","x":300,"y":500,"rotation":0,"attrs":{}}|
+{"type":"ATTR","ticket":7,"id":"a_c1_des"}||{"parentId":"c_c1","key":"Designator","value":"C1"}|
+{"type":"ATTR","ticket":8,"id":"a_c1_val"}||{"parentId":"c_c1","key":"Value","value":"100nF"}|
+{"type":"NETLABEL","ticket":9,"id":"n_3v3"}||{"net":"3V3"}|
+{"type":"NETLABEL","ticket":10,"id":"n_gnd"}||{"net":"GND"}|
+{"type":"NETLABEL","ticket":11,"id":"n_scl"}||{"net":"I2C1_SCL"}|
+{"type":"NETLABEL","ticket":12,"id":"n_sda"}||{"net":"I2C1_SDA"}|

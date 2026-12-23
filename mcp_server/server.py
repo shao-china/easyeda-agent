@@ -20,10 +20,12 @@ from mcp_server.snapshot_manager import (
     list_snapshots,
     rollback_snapshot,
 )
+from mcp_server.stm32_analyzer import allocate_stm32_pins, audit_stm32_schematic
+from mcp_server.stm32_db import lookup_stm32_mcu
 
 SERVER_INFO = {
     "name": "easyeda-stm32",
-    "version": "0.2.0",
+    "version": "0.3.0",
 }
 
 TOOLS = [
@@ -136,6 +138,57 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "lookup_stm32_mcu",
+        "description": "查询内置 STM32 型号（STM32F103C8T6/F405RGT6/G030F6P6）的引脚复用、保留引脚、FT 5V 耐压与最小系统规范。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "MCU 型号，如 STM32F103C8T6"}
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "audit_stm32_schematic",
+        "description": "对 .eprj3 工程执行 STM32 专项硬件规则审查（供电、去耦电容、BOOT0、NRST、SWD、I2C 上拉及引脚冲突）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string", "description": ".eprj3 工程路径"},
+                "pin_mappings": {
+                    "type": "object",
+                    "description": "可选的显式引脚映射（如 {\"PA13\": \"LED1\"}）用于冲突核查",
+                    "additionalProperties": {"type": "string"},
+                },
+            },
+            "required": ["project_path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "allocate_stm32_pins",
+        "description": "为 STM32 工程智能分配无冲突的外设总线（I2C/USART/SPI/ADC）与 GPIO 引脚。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mcu_name": {"type": "string", "description": "目标 STM32 型号"},
+                "used_pins": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "已被占用的引脚列表（如 [\"PA9\", \"PA10\"]）",
+                },
+                "requested_peripherals": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "待分配的外设或 GPIO 名称列表（如 [\"I2C1\", \"SPI1\", \"LED_STATUS\"]）",
+                },
+            },
+            "required": ["mcu_name", "requested_peripherals"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -179,6 +232,19 @@ def _handle_tool_call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             )
         else:
             data = {"ok": False, "error": f"Unknown cli_session_action: {action}"}
+    elif name == "lookup_stm32_mcu":
+        data = lookup_stm32_mcu(arguments.get("query", ""))
+    elif name == "audit_stm32_schematic":
+        data = audit_stm32_schematic(
+            arguments.get("project_path", ""),
+            arguments.get("pin_mappings"),
+        )
+    elif name == "allocate_stm32_pins":
+        data = allocate_stm32_pins(
+            arguments.get("mcu_name", ""),
+            arguments.get("used_pins"),
+            arguments.get("requested_peripherals"),
+        )
     else:
         return {
             "isError": True,

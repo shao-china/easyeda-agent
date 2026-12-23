@@ -14,7 +14,9 @@ from mcp_server.cli_bridge import (
     validate_project,
 )
 from mcp_server.eprj3_parser import inspect_eprj3_project
+from mcp_server.pinout_codegen import generate_board_pins_header
 from mcp_server.schematic_editor import update_component_attr
+from mcp_server.schematic_fixer import auto_fix_stm32_schematic, create_stm32_project
 from mcp_server.snapshot_manager import (
     backup_snapshot,
     list_snapshots,
@@ -25,7 +27,7 @@ from mcp_server.stm32_db import lookup_stm32_mcu
 
 SERVER_INFO = {
     "name": "easyeda-stm32",
-    "version": "0.3.0",
+    "version": "0.4.0",
 }
 
 TOOLS = [
@@ -189,6 +191,56 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "auto_fix_stm32_schematic",
+        "description": "执行 Check-Fix 自愈闭环：自动备份快照，补齐缺失的去耦电容、BOOT0下拉、NRST、SWD、I2C上拉等并复检至通过。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string", "description": ".eprj3 工程路径"},
+                "max_rounds": {"type": "integer", "description": "最大修复复检轮数（默认 2）"},
+            },
+            "required": ["project_path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "generate_board_pins_header",
+        "description": "根据 .eprj3 原理图网表与 STM32 引脚分配结果，同步生成固件引脚头文件 board_pins.h。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {"type": "string", "description": ".eprj3 工程路径"},
+                "mcu_name": {"type": "string", "description": "STM32 型号（可选，自动识别）"},
+                "pin_allocations": {
+                    "type": "object",
+                    "description": "allocate_stm32_pins 返回的 allocations 对象（可选）",
+                },
+                "output_path": {"type": "string", "description": "输出 .h 文件路径（可选）"},
+            },
+            "required": ["project_path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "create_stm32_project",
+        "description": "从零创建一个通过 STM32 最小系统审查的 .eprj3 工程，并同步生成 firmware/board_pins.h。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target_dir": {"type": "string", "description": "父目录路径"},
+                "project_name": {"type": "string", "description": "工程名称"},
+                "mcu_name": {"type": "string", "description": "目标 STM32 型号（默认 STM32F103C8T6）"},
+                "peripherals": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "需要集成的外设列表（如 [\"I2C1\", \"USART1\", \"LED_STATUS\"]）",
+                },
+            },
+            "required": ["target_dir", "project_name"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -244,6 +296,25 @@ def _handle_tool_call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             arguments.get("mcu_name", ""),
             arguments.get("used_pins"),
             arguments.get("requested_peripherals"),
+        )
+    elif name == "auto_fix_stm32_schematic":
+        data = auto_fix_stm32_schematic(
+            arguments.get("project_path", ""),
+            arguments.get("max_rounds", 2),
+        )
+    elif name == "generate_board_pins_header":
+        data = generate_board_pins_header(
+            arguments.get("project_path", ""),
+            arguments.get("mcu_name"),
+            arguments.get("pin_allocations"),
+            arguments.get("output_path"),
+        )
+    elif name == "create_stm32_project":
+        data = create_stm32_project(
+            arguments.get("target_dir", ""),
+            arguments.get("project_name", ""),
+            arguments.get("mcu_name", "STM32F103C8T6"),
+            arguments.get("peripherals"),
         )
     else:
         return {

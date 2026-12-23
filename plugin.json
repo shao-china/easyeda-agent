@@ -1,0 +1,11 @@
+{
+  "name": "easyeda-stm32-agent",
+  "displayName": "EasyEDA STM32 Hardware Assistant",
+  "version": "0.1.0",
+  "description": "面向嘉立创EDA专业版（.eprj3 / CLI）的 STM32 嵌入式硬件开发 AI 助手，支持工程读取、最小系统与引脚冲突校验、闭环修复及软硬引脚头文件同步。",
+  "suggestedPrompts": [
+    "检查当前 .eprj3 工程中的 STM32 最小系统与引脚冲突",
+    "为当前 STM32 工程新增一个 I2C 传感器模块并同步生成 board_pins.h",
+    "诊断本地嘉立创EDA专业版 CLI 连接状态并检查工程完整性"
+  ]
+}

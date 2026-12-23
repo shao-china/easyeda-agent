@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "easyeda-stm32": {
+      "command": "python",
+      "args": [
+        "-m",
+        "mcp_server.server"
+      ],
+      "env": {
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}
